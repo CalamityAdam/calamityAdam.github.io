@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ohuhu 48 Palette Picker</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f6f5f3; --fg:#1d1d1f; --mut:#6b6b70; --line:#dcdad6; --card:#ffffff; --btn:#1d1d1f; --btnfg:#ffffff;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161618; --fg:#efeeec; --mut:#9a9aa0; --line:#2d2d31; --card:#1f1f22; --btn:#efeeec; --btnfg:#161618;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161618; --fg:#efeeec; --mut:#9a9aa0; --line:#2d2d31; --card:#1f1f22; --btn:#efeeec; --btnfg:#161618;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.35rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 18px;font-size:.92rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{background:none;border:0;padding:10px 14px;border-bottom:2px solid transparent;color:var(--mut);font-weight:600}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--fg)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px 5px 7px;font-size:.9rem}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+.chip[aria-pressed="true"]{border-color:var(--fg);font-weight:600}
+.chip[aria-pressed="false"]{opacity:.5}
+.chip.sep{margin-left:8px}
+
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.go{background:var(--btn);color:var(--btnfg);border:0;border-radius:12px;padding:14px 26px;font-size:1.05rem;font-weight:700;flex:1 1 180px;min-height:52px}
+.go:active{transform:scale(.98)}
+.ghost{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-height:52px}
+.ghost[aria-pressed="true"]{border-color:var(--fg);font-weight:600}
+.hint{color:var(--mut);font-size:.85rem;margin:0 0 14px}
+
+.pal{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;min-height:340px;margin-bottom:14px}
+.sw{border:0;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;position:relative;min-width:0}
+.sw .code{font-size:1.15rem;font-weight:800;line-height:1.1}
+.sw .nm{font-size:.82rem;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}
+.sw .meta{font-size:.75rem;opacity:.8;margin-top:6px}
+.sw .lock{position:absolute;top:10px;left:10px;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.85);color:#111}
+.sw[aria-pressed="false"] .lock{display:none}
+.sw[aria-pressed="true"]{outline:3px solid var(--fg);outline-offset:2px}
+@media (max-width:640px){
+  .pal{grid-auto-flow:row;grid-auto-columns:auto;min-height:0}
+  .sw{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 14px;min-height:66px;gap:10px}
+  .sw .txt{min-width:0}
+  .sw .meta{margin:0;text-align:right;flex:none}
+  .sw .lock{position:static;order:3;flex:none}
+}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th button{background:none;border:0;padding:0;font-weight:700;display:inline-flex;gap:5px;align-items:center}
+th .arr{opacity:.35;font-size:.8em}
+th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1}
+.dot{display:inline-block;width:26px;height:26px;border-radius:7px;vertical-align:middle;border:1px solid rgba(0,0,0,.15)}
+td.c{font-weight:700}
+td.m{color:var(--mut)}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ohuhu 48 palette picker</h1>
+  <p class="sub">Code = hue letters + saturation digit + brightness number. Lower brightness is lighter, higher is darker.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-pal" aria-selected="true" aria-controls="v-pal">Palette</button>
+    <button class="tab" role="tab" id="t-tab" aria-selected="false" aria-controls="v-tab">All 48 swatches</button>
+  </div>
+
+  <section id="v-pal" role="tabpanel" aria-labelledby="t-pal">
+    <div class="chips" id="chips" aria-label="Hue families to include"></div>
+    <div class="row">
+      <button class="go" id="shuffle">Shuffle</button>
+      <button class="ghost" id="mode" aria-pressed="true">Matched brightness</button>
+      <button class="ghost" id="copy">Copy codes</button>
+    </div>
+    <p class="hint">Tap a swatch to lock it. Press space to shuffle. Matched brightness picks similar-brightness shades from each hue so the set feels cohesive; with locks, it matches your locked colors.</p>
+    <div class="pal" id="pal"></div>
+  </section>
+
+  <section id="v-tab" role="tabpanel" aria-labelledby="t-tab" hidden>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr id="head"></tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  // [code, name, hex] hex values are eyeballed from the swatch photo
+  var DATA = [
+    ["Y07","Banana Cream","#F3E57A"],["Y111","Mustard","#F4C62B"],["Y26","Light Gold","#F7E36A"],["Y213","Dark Marigold","#E0A02C"],["Y216","Caramel","#D9A53A"],
+    ["YR07","Salmon Orange","#F5B77E"],["YR112","Orange","#F5821F"],["YR39","Cinnamon","#F0B27A"],["YR313","Potato Brown","#B5762F"],["YR515","Burnt Sienna","#D4772A"],
+    ["E415","Cedar Brown","#8A5A32"],["R014","Deep Vermilion","#E0402E"],["R28","Pink Carnation","#F58A9B"],["R210","Deep Blush","#E4707A"],["R215","Morello Cherry","#A82234"],
+    ["R412","Cerise","#E3264F"],["R413","Amaranth","#D93A55"],["R514","Prune Juice","#7E2236"],["RV08","Pastel Pink","#F990BE"],["RV212","Rich Raspberry","#E0245E"],
+    ["RV311","Pansy","#D42A83"],["RV314","Grape Juice","#D02652"],["V010","Faded Violet","#7E4F9E"],["V13","Greyed Lavender","#CDB8D6"],["V18","Bright Lavender","#D8B0DE"],
+    ["V416","Deep Purple","#2A2068"],["BV38","Sky Blue","#A9C4EA"],["BV310","Brilliant Blue","#2D5FC4"],["B08","Cotton Candy Blue","#8FD6EC"],["B111","Pool Blue","#2A9FD6"],
+    ["B115","Classic Blue","#1F72B8"],["BG114","Faded Teal","#3AA3B8"],["BG311","Turquoise","#35B8B0"],["G114","Aged Pine Green","#2F6E5A"],["G36","Glass Green","#62C48F"],
+    ["G310","Shamrock Green","#2E9B5A"],["G312","Emerald Green","#25957E"],["G315","Dark Emerald","#12534B"],["G49","Sour Apple","#8AD06A"],["G410","Grass Green","#6EBE50"],
+    ["YG012","Yellow Green","#B5D842"],["YG211","Edamame","#96BE2A"],["YG510","Bud Green","#6DBF35"],["CG18","Icy Grey","#9A98AD"],["BGY24","Storm Grey","#5A6068"],
+    ["YGY11","Collingwood Grey","#D9C8B0"],["WG10","Porcelain","#F2F2F2"],["120","Black","#1A1A1A"]
+  ];
+  var RAINBOW = ["R","YR","Y","YG","G","BG","B","BV","V","RV"];
+  var NEUTRAL = ["E","CG","BGY","YGY","WG","K"];
+  var ORDER = RAINBOW.concat(NEUTRAL);
+  var FAM_HEX = {R:"#E0402E",YR:"#F5821F",Y:"#F4C62B",YG:"#96BE2A",G:"#2E9B5A",BG:"#35B8B0",B:"#2A9FD6",BV:"#2D5FC4",V:"#7E4F9E",RV:"#D42A83",E:"#8A5A32",CG:"#9A98AD",BGY:"#5A6068",YGY:"#D9C8B0",WG:"#F2F2F2",K:"#1A1A1A"};
+
+  var COLORS = DATA.map(function(d){
+    var m = /^([A-Z]+)(\d)(\d+)$/.exec(d[0]);
+    var fam, s, b;
+    if(m){ fam=m[1]; s=+m[2]; b=+m[3]; } else { fam="K"; s=0; b=16; }
+    return {code:d[0], name:d[1], hex:d[2], fam:fam, s:s, b:b};
+  });
+  var byFam = {};
+  COLORS.forEach(function(c){ (byFam[c.fam] = byFam[c.fam] || []).push(c); });
+
+  function isLight(hex){
+    var n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+    return (0.2126*r+0.7152*g+0.0722*b) > 150;
+  }
+  function el(tag, attrs, kids){
+    var e=document.createElement(tag);
+    for(var k in (attrs||{})){ if(k==="text") e.textContent=attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids||[]).forEach(function(c){ e.appendChild(c); });
+    return e;
+  }
+
+  // ---------- Palette ----------
+  var selected = {R:1,YR:1,Y:1,G:1,B:1,BV:1,V:1};
+  var matched = true;
+  var palette = []; // {fam, c, locked}
+
+  function renderChips(){
+    var box=document.getElementById("chips");
+    box.textContent="";
+    ORDER.forEach(function(f, i){
+      if(!byFam[f]) return;
+      var b=el("button",{"class":"chip"+(f===NEUTRAL[0]?" sep":""),type:"button","aria-pressed":selected[f]?"true":"false"});
+      var dot=el("i"); dot.style.background=FAM_HEX[f];
+      b.appendChild(dot); b.appendChild(document.createTextNode(f==="K"?"Black":f));
+      b.addEventListener("click", function(){
+        if(selected[f]) delete selected[f]; else selected[f]=1;
+        renderChips(); generate();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function pick(fam, target){
+    var pool=byFam[fam];
+    if(!matched || target==null){ return pool[Math.floor(Math.random()*pool.length)]; }
+    var best=null, bestScore=1e9;
+    pool.forEach(function(c){
+      var sc=Math.abs(c.b-target)+Math.random()*1.4;
+      if(sc<bestScore){ bestScore=sc; best=c; }
+    });
+    return best;
+  }
+
+  function generate(){
+    var fams=ORDER.filter(function(f){ return selected[f] && byFam[f]; });
+    var locked={};
+    palette.forEach(function(p){ if(p.locked && selected[p.fam]) locked[p.fam]=p; });
+    var lockedList=Object.keys(locked).map(function(k){ return locked[k]; });
+    var target = lockedList.length
+      ? lockedList.reduce(function(a,p){ return a+p.c.b; },0)/lockedList.length
+      : 3+Math.random()*12;
+    palette = fams.map(function(f){
+      return locked[f] ? locked[f] : {fam:f, c:pick(f,target), locked:false};
+    });
+    renderPalette();
+  }
+
+  function renderPalette(){
+    var box=document.getElementById("pal");
+    box.textContent="";
+    if(!palette.length){
+      box.appendChild(el("p",{"class":"hint",text:"Pick at least one hue family above."}));
+      return;
+    }
+    palette.forEach(function(p){
+      var c=p.c, light=isLight(c.hex);
+      var btn=el("button",{"class":"sw",type:"button","aria-pressed":p.locked?"true":"false","aria-label":c.code+" "+c.name+(p.locked?", locked":", tap to lock")});
+      btn.style.background=c.hex;
+      btn.style.color=light?"#111":"#fff";
+      var txt=el("div",{"class":"txt"},[
+        el("div",{"class":"code",text:c.code}),
+        el("div",{"class":"nm",text:c.name})
+      ]);
+      var meta=el("div",{"class":"meta",text:"S"+c.s+" B"+c.b});
+      btn.appendChild(el("span",{"class":"lock",text:"Locked"}));
+      btn.appendChild(txt); btn.appendChild(meta);
+      btn.addEventListener("click", function(){
+        p.locked=!p.locked;
+        btn.setAttribute("aria-pressed", p.locked?"true":"false");
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  document.getElementById("shuffle").addEventListener("click", generate);
+  document.getElementById("mode").addEventListener("click", function(){
+    matched=!matched;
+    this.setAttribute("aria-pressed", matched?"true":"false");
+    this.textContent = matched ? "Matched brightness" : "Fully random";
+    generate();
+  });
+  document.getElementById("copy").addEventListener("click", function(){
+    var self=this;
+    var text=palette.map(function(p){ return p.c.code+" "+p.c.name; }).join(", ");
+    function done(msg){ self.textContent=msg; setTimeout(function(){ self.textContent="Copy codes"; },1400); }
+    try{
+      navigator.clipboard.writeText(text).then(function(){ done("Copied"); }, function(){ done("Copy blocked"); });
+    }catch(e){ done("Copy blocked"); }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.code==="Space" && !document.getElementById("v-pal").hidden){
+      var t=e.target.tagName;
+      if(t==="BUTTON" && e.target.classList.contains("sw")) return;
+      e.preventDefault(); generate();
+    }
+  });
+
+  // ---------- Tabs ----------
+  function showTab(which){
+    var pal = which==="pal";
+    document.getElementById("v-pal").hidden=!pal;
+    document.getElementById("v-tab").hidden=pal;
+    document.getElementById("t-pal").setAttribute("aria-selected", pal?"true":"false");
+    document.getElementById("t-tab").setAttribute("aria-selected", pal?"false":"true");
+  }
+  document.getElementById("t-pal").addEventListener("click", function(){ showTab("pal"); });
+  document.getElementById("t-tab").addEventListener("click", function(){ showTab("tab"); });
+
+  // ---------- Table ----------
+  var COLS=[
+    {key:"hue",label:"Hue"},{key:"s",label:"Sat"},{key:"b",label:"Bright"},{key:"code",label:"Code"},{key:"name",label:"Name"}
+  ];
+  var sort={key:"hue",dir:1};
+  function hueIdx(c){ return ORDER.indexOf(c.fam); }
+  function cmp(a,b){
+    function by(k){
+      if(k==="hue") return hueIdx(a)-hueIdx(b);
+      if(k==="s") return a.s-b.s;
+      if(k==="b") return a.b-b.b;
+      if(k==="code") return a.code.localeCompare(b.code,undefined,{numeric:true});
+      return a.name.localeCompare(b.name);
+    }
+    var order=[sort.key].concat(["hue","b","s"].filter(function(k){ return k!==sort.key; }));
+    for(var i=0;i<order.length;i++){
+      var r=by(order[i]);
+      if(r!==0) return (i===0?sort.dir:1)*r;
+    }
+    return 0;
+  }
+  function renderTable(){
+    var head=document.getElementById("head");
+    head.textContent="";
+    head.appendChild(el("th",{scope:"col"}));
+    COLS.forEach(function(col){
+      var active=sort.key===col.key;
+      var th=el("th",{scope:"col","aria-sort":active?(sort.dir===1?"ascending":"descending"):"none"});
+      var b=el("button",{type:"button"});
+      b.appendChild(document.createTextNode(col.label));
+      b.appendChild(el("span",{"class":"arr",text:active?(sort.dir===1?"▲":"▼"):"▲"}));
+      b.addEventListener("click", function(){
+        if(sort.key===col.key) sort.dir=-sort.dir; else { sort.key=col.key; sort.dir=1; }
+        renderTable();
+      });
+      th.appendChild(b); head.appendChild(th);
+    });
+    var body=document.getElementById("body");
+    body.textContent="";
+    COLORS.slice().sort(cmp).forEach(function(c){
+      var dot=el("span",{"class":"dot"}); dot.style.background=c.hex;
+      body.appendChild(el("tr",{},[
+        el("td",{},[dot]),
+        el("td",{text:c.fam==="K"?"Black":c.fam}),
+        el("td",{"class":"m",text:c.fam==="K"?"–":String(c.s)}),
+        el("td",{"class":"m",text:c.fam==="K"?"–":String(c.b)}),
+        el("td",{"class":"c",text:c.code}),
+        el("td",{text:c.name})
+      ]));
+    });
+  }
+
+  renderChips();
+  generate();
+  renderTable();
+})();
+</script>
+</body>
+</html>
